@@ -1,0 +1,7 @@
+[Bb]in/
+[Oo]bj/
+.vs/
+.qtkd-local/
+.env
+/QTKD.API/appsettings.json
+*.user
