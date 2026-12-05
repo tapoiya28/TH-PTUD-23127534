@@ -14,6 +14,14 @@ public sealed class QtkdRepository(QtkdDbContext db) : IQtkdRepository
     public Task<Customer?> GetCustomerAsync(int id, CancellationToken ct) =>
         db.Customers.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct);
 
+    public Task<Customer?> GetCustomerForUpdateAsync(int id, CancellationToken ct) =>
+        db.Customers.SingleOrDefaultAsync(x => x.Id == id, ct);
+
+    public async Task SaveCustomerAsync(CancellationToken ct)
+    {
+        await db.SaveChangesAsync(ct);
+    }
+
     public async Task AddCustomerAsync(Customer customer, CancellationToken ct)
     {
         db.Customers.Add(customer);
@@ -64,4 +72,43 @@ public sealed class QtkdRepository(QtkdDbContext db) : IQtkdRepository
     public Task<List<PriceList>> GetPriceListsAsync(CancellationToken ct) =>
         db.PriceLists.AsNoTracking().Include(x => x.Items)
             .OrderByDescending(x => x.EffectiveDate).ThenBy(x => x.Id).ToListAsync(ct);
+
+    public Task<PriceList?> GetPriceListAsync(int id, CancellationToken ct) =>
+        db.PriceLists.AsNoTracking().Include(x => x.Items).SingleOrDefaultAsync(x => x.Id == id, ct);
+
+    public Task<List<PriceItem>?> GetPriceItemsAsync(int priceListId, CancellationToken ct) =>
+        db.PriceLists.AsNoTracking().Where(x => x.Id == priceListId)
+            .Select(x => x.Items).SingleOrDefaultAsync(ct);
+
+    public Task<bool> PriceListExistsAsync(int id, CancellationToken ct) =>
+        db.PriceLists.AnyAsync(x => x.Id == id, ct);
+
+    public async Task AddPriceListAsync(PriceList list, CancellationToken ct)
+    {
+        db.PriceLists.Add(list);
+        await db.SaveChangesAsync(ct);
+    }
+
+    public async Task AddPriceItemAsync(PriceItem item, CancellationToken ct)
+    {
+        db.PriceItems.Add(item);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException
+            { SqlState: PostgresErrorCodes.ForeignKeyViolation, ConstraintName: "FK_PriceItems_PriceLists_PriceListId" })
+        {
+            throw new BusinessException(404, "Price list was not found.");
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException
+            { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "PK_PriceItems" })
+        {
+            throw new BusinessException(409, "Service code already exists in this price list.");
+        }
+    }
+
+    public Task<PriceItem?> GetPriceItemAsync(int priceListId, string serviceCode, CancellationToken ct) =>
+        db.PriceItems.AsNoTracking()
+            .SingleOrDefaultAsync(x => x.PriceListId == priceListId && x.ServiceCode == serviceCode, ct);
 }

@@ -5,3 +5,4 @@
 .env
 /QTKD.API/appsettings.json
 *.user
+/reports/
