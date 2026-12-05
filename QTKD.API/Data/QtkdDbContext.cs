@@ -42,7 +42,7 @@ public sealed class QtkdDbContext(DbContextOptions<QtkdDbContext> options) : DbC
                  AND "Currency" IS NOT NULL AND "Currency" ~ '^[A-Z]{3}$')
                 """);
             table.HasCheckConstraint("CK_Contracts_Submission", """
-                ("Status" = 'Draft' AND "SubmittedAt" IS NULL) OR
+                ("Status" IN ('Draft', 'RevisionRequested') AND "SubmittedAt" IS NULL) OR
                 ("Status" = 'PendingApproval' AND "StartDate" IS NOT NULL
                  AND "EndDate" IS NOT NULL AND "SubmittedAt" IS NOT NULL)
                 """);

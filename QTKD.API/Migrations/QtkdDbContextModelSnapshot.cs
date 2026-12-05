@@ -83,9 +83,9 @@ namespace QTKD.API.Migrations
                         {
                             t.HasCheckConstraint("CK_Contracts_DateRange", "\"StartDate\" IS NULL OR \"EndDate\" IS NULL OR \"StartDate\" <= \"EndDate\"");
 
-                            t.HasCheckConstraint("CK_Contracts_Submission", "(\"Status\" = 'Draft' AND \"SubmittedAt\" IS NULL) OR\n(\"Status\" = 'PendingApproval' AND \"StartDate\" IS NOT NULL\n AND \"EndDate\" IS NOT NULL AND \"SubmittedAt\" IS NOT NULL)");
+                            t.HasCheckConstraint("CK_Contracts_Submission", "(\"Status\" IN ('Draft', 'RevisionRequested') AND \"SubmittedAt\" IS NULL) OR\r\n(\"Status\" = 'PendingApproval' AND \"StartDate\" IS NOT NULL\r\n AND \"EndDate\" IS NOT NULL AND \"SubmittedAt\" IS NOT NULL)");
 
-                            t.HasCheckConstraint("CK_Contracts_ValueAndCurrency", "(\"TotalValue\" IS NULL AND \"Currency\" IS NULL) OR\n(\"TotalValue\" IS NOT NULL AND \"TotalValue\" >= 0\n AND \"Currency\" IS NOT NULL AND \"Currency\" ~ '^[A-Z]{3}$')");
+                            t.HasCheckConstraint("CK_Contracts_ValueAndCurrency", "(\"TotalValue\" IS NULL AND \"Currency\" IS NULL) OR\r\n(\"TotalValue\" IS NOT NULL AND \"TotalValue\" >= 0\r\n AND \"Currency\" IS NOT NULL AND \"Currency\" ~ '^[A-Z]{3}$')");
                         });
 
                     b.HasData(

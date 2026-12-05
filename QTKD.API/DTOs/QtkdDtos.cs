@@ -4,8 +4,8 @@ using QTKD.API.Entities;
 namespace QTKD.API.DTOs;
 
 public sealed record CreateCustomerDto([Required, MaxLength(200)] string Name,
-    [MaxLength(30)] string? TaxCode = null, [EmailAddress, MaxLength(254)] string? Email = null,
-    [MaxLength(30)] string? Phone = null, [MaxLength(500)] string? Address = null);
+    [Required, MaxLength(30)] string TaxCode, [Required, EmailAddress, MaxLength(254)] string Email,
+    [Required, MaxLength(30)] string Phone, [Required, MaxLength(500)] string Address);
 public sealed record CustomerDto(int Id, string Name, CustomerStatus Status,
     string? TaxCode, string? Email, string? Phone, string? Address);
 
@@ -25,3 +25,12 @@ public sealed record PriceListDto(int Id, string Name, DateOnly EffectiveDate,
     DateOnly? ExpirationDate, string? Description, string? Currency, IReadOnlyList<PriceItemDto> Items);
 public sealed record PriceItemDto(string ServiceCode, decimal UnitPrice,
     string? ServiceName, string? Unit, string? Description);
+
+public sealed record CreatePriceListDto([Required, MaxLength(200)] string Name,
+    [Required] DateOnly? EffectiveDate, DateOnly? ExpirationDate,
+    [MaxLength(2000)] string? Description, string? Currency);
+
+public sealed record CreatePriceItemDto(
+    [Required, RegularExpression("[A-Za-z0-9][A-Za-z0-9._-]{0,39}")] string ServiceCode,
+    [Required] decimal? UnitPrice, [MaxLength(200)] string? ServiceName,
+    [MaxLength(40)] string? Unit, [MaxLength(2000)] string? Description);

@@ -1,6 +1,6 @@
 namespace QTKD.API.Entities;
 
-public enum ContractStatus { Draft, PendingApproval }
+public enum ContractStatus { Draft, PendingApproval, RevisionRequested }
 
 public sealed class Contract
 {

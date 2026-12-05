@@ -44,12 +44,12 @@ Mở [Swagger UI](http://localhost:5186/swagger/index.html) và dùng **Try it o
 
 | Dữ liệu | Trường bổ sung |
 | --- | --- |
-| Khách hàng | `taxCode`, `email`, `phone`, `address`. Có thể gửi khi tạo khách hàng. |
+| Khách hàng | `name`, `taxCode`, `email`, `phone`, `address` đều bắt buộc khi tạo hoặc cập nhật. |
 | Hợp đồng | `title`, `description`, `totalValue`, `currency`, và thông tin khách hàng trong `customer`. |
 | Bảng giá | `expirationDate`, `description`, `currency`. |
 | Mục giá | `serviceName`, `unit`, `description`. |
 
-Chạy `dotnet ef database update --project QTKD.API` để bổ sung các cột mới vào database hiện có. Các trường mới có thể nhận `null` nếu bản ghi chưa có thông tin.
+Chạy `dotnet ef database update --project QTKD.API` để bổ sung các cột mới vào database hiện có. Các bản ghi cũ có thể trả `null` cho thông tin chưa được bổ sung.
 
 Khi tạo hợp đồng, có thể gửi thêm bốn trường chi tiết. Để thay thế các trường này trên bản nháp, gọi `PUT /api/contracts/{id}/details` với JSON sau.
 
@@ -73,3 +73,5 @@ Có thể import bộ Postman và dùng **Run collection** để chạy cả API
 3. [API và kịch bản trình bày Minh Phát](reports/03-api-va-demo.md)
 4. [Kết quả kiểm chứng và tái lập](reports/04-kiem-chung.md)
 5. [Giải thích từng file, lớp và phương thức](reports/05-giai-thich-ma-nguon.md)
+6. [API tuần 06](reports/06-tuan-06-api.md)
+7. [Đối chiếu US03, CTR-01 đến CTR-03 và kịch bản demo](reports/07-tuan-06-us03.md)

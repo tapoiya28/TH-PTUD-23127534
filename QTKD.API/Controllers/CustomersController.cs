@@ -8,6 +8,10 @@ namespace QTKD.API.Controllers;
 [Route("api/customers")]
 public sealed class CustomersController(IQtkdService service) : ControllerBase
 {
+    [HttpPut("{id:int}")]
+    public Task<CustomerDto> Update(int id, CreateCustomerDto request, CancellationToken ct) =>
+        service.UpdateCustomerAsync(id, request, ct);
+
     [HttpGet]
     public Task<IReadOnlyList<CustomerDto>> GetAll(CancellationToken ct) => service.GetCustomersAsync(ct);
 
