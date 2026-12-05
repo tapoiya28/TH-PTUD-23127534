@@ -16,10 +16,20 @@ public sealed class QtkdService(IQtkdRepository repository) : IQtkdService
 
     public async Task<CustomerDto> CreateCustomerAsync(CreateCustomerDto request, CancellationToken ct)
     {
-        var customer = new Customer { Name = request.Name.Trim() };
+        var customer = new Customer
+        {
+            Name = request.Name.Trim(),
+            TaxCode = TrimToNull(request.TaxCode),
+            Email = TrimToNull(request.Email),
+            Phone = TrimToNull(request.Phone),
+            Address = TrimToNull(request.Address)
+        };
         await repository.AddCustomerAsync(customer, ct);
         return ToDto(customer);
     }
+
+    public async Task<IReadOnlyList<ContractDto>> GetContractsAsync(CancellationToken ct) =>
+        (await repository.GetContractsAsync(ct)).Select(ToDto).ToArray();
 
     public async Task<ContractDto> GetContractAsync(int id, CancellationToken ct) =>
         ToDto(await FindContractAsync(id, tracked: false, ct));
@@ -36,8 +46,9 @@ public sealed class QtkdService(IQtkdRepository repository) : IQtkdService
             StartDate = request.StartDate,
             EndDate = request.EndDate
         };
+        SetDetails(contract, request.Title, request.Description, request.TotalValue, request.Currency);
         await repository.AddContractAsync(contract, ct);
-        return ToDto(contract);
+        return ToDto(contract, customer);
     }
 
     public async Task<ContractDto> UpdateContractDatesAsync(int id, UpdateContractDatesDto request, CancellationToken ct)
@@ -58,18 +69,30 @@ public sealed class QtkdService(IQtkdRepository repository) : IQtkdService
         if (contract.StartDate is null || contract.EndDate is null)
             throw new BusinessException(400, "StartDate and EndDate are required before submission.");
 
-        RequireActiveCustomer(await FindCustomerAsync(contract.CustomerId, ct));
+        RequireActiveCustomer(contract.Customer);
         contract.Status = ContractStatus.PendingApproval;
         contract.SubmittedAt = DateTimeOffset.UtcNow;
         await repository.SaveContractAsync(contract, ct);
         return ToDto(contract);
     }
 
+    public async Task<ContractDto> UpdateContractDetailsAsync(
+        int id, UpdateContractDetailsDto request, CancellationToken ct)
+    {
+        var contract = await FindContractAsync(id, tracked: true, ct);
+        RequireDraft(contract);
+        SetDetails(contract, request.Title, request.Description, request.TotalValue, request.Currency);
+        await repository.SaveContractAsync(contract, ct);
+        return ToDto(contract);
+    }
+
     public async Task<IReadOnlyList<PriceListDto>> GetPriceListsAsync(CancellationToken ct) =>
         (await repository.GetPriceListsAsync(ct)).Select(list =>
-            new PriceListDto(list.Id, list.Name, list.EffectiveDate, list.Items
+            new PriceListDto(list.Id, list.Name, list.EffectiveDate,
+                list.ExpirationDate, list.Description, list.Currency, list.Items
                 .OrderBy(item => item.ServiceCode, StringComparer.Ordinal)
-                .Select(item => new PriceItemDto(item.ServiceCode, item.UnitPrice)).ToArray())).ToArray();
+                .Select(item => new PriceItemDto(item.ServiceCode, item.UnitPrice,
+                    item.ServiceName, item.Unit, item.Description)).ToArray())).ToArray();
 
     private async Task<Customer> FindCustomerAsync(int id, CancellationToken ct) =>
         await repository.GetCustomerAsync(id, ct) ?? throw new BusinessException(404, "Customer was not found.");
@@ -95,8 +118,36 @@ public sealed class QtkdService(IQtkdRepository repository) : IQtkdService
             throw new BusinessException(400, "StartDate must be on or before EndDate.");
     }
 
-    private static CustomerDto ToDto(Customer customer) => new(customer.Id, customer.Name, customer.Status);
+    private static CustomerDto ToDto(Customer customer) => new(customer.Id, customer.Name, customer.Status,
+        customer.TaxCode, customer.Email, customer.Phone, customer.Address);
 
-    private static ContractDto ToDto(Contract contract) => new(contract.Id, contract.ContractNo,
-        contract.CustomerId, contract.StartDate, contract.EndDate, contract.Status, contract.SubmittedAt);
+    private static void SetDetails(Contract contract, string? title, string? description,
+        decimal? totalValue, string? currency)
+    {
+        var currencyCode = TrimToNull(currency)?.ToUpperInvariant();
+        if (totalValue.HasValue != (currencyCode is not null))
+            throw new BusinessException(400, "Provide both TotalValue and Currency, or leave both blank.");
+
+        if (totalValue is { } amount &&
+            (amount < 0 || amount > 9999999999999999.99m || decimal.Round(amount, 2) != amount))
+            throw new BusinessException(400, "TotalValue must be nonnegative and fit numeric(18,2).");
+
+        if (currencyCode is not null &&
+            (currencyCode.Length != 3 || currencyCode.Any(c => c is < 'A' or > 'Z')))
+            throw new BusinessException(400, "Currency must be a three-letter code.");
+
+        contract.Title = TrimToNull(title);
+        contract.Description = TrimToNull(description);
+        contract.TotalValue = totalValue;
+        contract.Currency = currencyCode;
+    }
+
+    private static string? TrimToNull(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private static ContractDto ToDto(Contract contract) => ToDto(contract, contract.Customer);
+
+    private static ContractDto ToDto(Contract contract, Customer customer) => new(contract.Id, contract.ContractNo,
+        contract.CustomerId, contract.StartDate, contract.EndDate, contract.Status, contract.SubmittedAt,
+        contract.Title, contract.Description, contract.TotalValue, contract.Currency, ToDto(customer));
 }

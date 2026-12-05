@@ -8,6 +8,9 @@ namespace QTKD.API.Controllers;
 [Route("api/contracts")]
 public sealed class ContractsController(IQtkdService service) : ControllerBase
 {
+    [HttpGet]
+    public Task<IReadOnlyList<ContractDto>> GetAll(CancellationToken ct) => service.GetContractsAsync(ct);
+
     [HttpGet("{id:int}")]
     public Task<ContractDto> GetById(int id, CancellationToken ct) => service.GetContractAsync(id, ct);
 
@@ -21,6 +24,10 @@ public sealed class ContractsController(IQtkdService service) : ControllerBase
     [HttpPut("{id:int}/dates")]
     public Task<ContractDto> UpdateDates(int id, UpdateContractDatesDto request, CancellationToken ct) =>
         service.UpdateContractDatesAsync(id, request, ct);
+
+    [HttpPut("{id:int}/details")]
+    public Task<ContractDto> UpdateDetails(int id, UpdateContractDetailsDto request, CancellationToken ct) =>
+        service.UpdateContractDetailsAsync(id, request, ct);
 
     [HttpPost("{id:int}/submit")]
     public Task<ContractDto> Submit(int id, CancellationToken ct) => service.SubmitContractAsync(id, ct);

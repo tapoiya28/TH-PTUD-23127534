@@ -6,13 +6,13 @@ ASP.NET Core Web API (.NET 10, C#, EF Core, Npgsql) lưu dữ liệu khách hàn
 
 ### Chuẩn bị database
 
-Cài .NET SDK 10, PostgreSQL và `psql`. Tạo một database PostgreSQL rỗng (ví dụ `qtkd_week05`) do tài khoản phát triển sở hữu. Cấu hình kết nối trong PowerShell từ thư mục chứa `QTKD.slnx`. Thay cổng, tên tài khoản và mật khẩu bằng giá trị cục bộ của bạn.
+Cài .NET SDK 10, PostgreSQL và `psql`. Tạo một database PostgreSQL rỗng (ví dụ `qtkd_week05`) do tài khoản phát triển sở hữu. Nếu chưa có `QTKD.API/appsettings.json`, chạy lệnh sau từ thư mục chứa `QTKD.slnx`.
 
 ```powershell
-$env:ConnectionStrings__Qtkd = 'Host=localhost;Port=5432;Database=qtkd_week05;Username=qtkd;Password=<mat-khau-cuc-bo>'
+Copy-Item QTKD.API/appsettings.example.json QTKD.API/appsettings.json
 ```
 
-Biến trên có hiệu lực trong phiên PowerShell hiện tại. Giữ chuỗi kết nối cục bộ và dùng cùng phiên khi cập nhật database và chạy API.
+Mở `QTKD.API/appsettings.json` và điền chuỗi kết nối PostgreSQL vào `ConnectionStrings.Qtkd`. Git bỏ qua tệp cấu hình cục bộ này. Nếu phiên PowerShell còn biến `ConnectionStrings__Qtkd` từ cách cấu hình cũ, chạy `Remove-Item Env:ConnectionStrings__Qtkd -ErrorAction SilentlyContinue` để ASP.NET Core dùng giá trị trong JSON.
 
 ### Khôi phục công cụ và áp dụng migration
 
@@ -36,8 +36,33 @@ Mở [Swagger UI](http://localhost:5186/swagger/index.html) và dùng **Try it o
 | Request | Kết quả trên database mới |
 | --- | --- |
 | `GET /api/customers` | HTTP 200, Công ty Minh Phát (`-1`) và Công ty An Bình (`-2`). |
+| `GET /api/contracts` | HTTP 200, danh sách hợp đồng theo ID tăng dần. Trả `[]` khi chưa có hợp đồng. |
 | `GET /api/contracts/-1` | HTTP 200, hợp đồng `HD-2026-018` của khách hàng `-1` ở `Draft`, ngày kết thúc trống. |
 | `GET /api/price-lists` | HTTP 200, một bảng giá mẫu có hai mục. |
+
+### Thông tin chi tiết trên API
+
+| Dữ liệu | Trường bổ sung |
+| --- | --- |
+| Khách hàng | `taxCode`, `email`, `phone`, `address`. Có thể gửi khi tạo khách hàng. |
+| Hợp đồng | `title`, `description`, `totalValue`, `currency`, và thông tin khách hàng trong `customer`. |
+| Bảng giá | `expirationDate`, `description`, `currency`. |
+| Mục giá | `serviceName`, `unit`, `description`. |
+
+Chạy `dotnet ef database update --project QTKD.API` để bổ sung các cột mới vào database hiện có. Các trường mới có thể nhận `null` nếu bản ghi chưa có thông tin.
+
+Khi tạo hợp đồng, có thể gửi thêm bốn trường chi tiết. Để thay thế các trường này trên bản nháp, gọi `PUT /api/contracts/{id}/details` với JSON sau.
+
+```json
+{
+  "title": "Hợp đồng dịch vụ Minh Phát",
+  "description": "Cung cấp dịch vụ theo thỏa thuận",
+  "totalValue": 15000000,
+  "currency": "VND"
+}
+```
+
+Các trường chi tiết có thể bỏ trống. Khi ghi giá trị hợp đồng, gửi cả `totalValue` và `currency`.
 
 Có thể import bộ Postman và dùng **Run collection** để chạy cả API đọc lẫn luồng tạo khách hàng, lập hợp đồng, bổ sung ngày và gửi duyệt. Collection tạo thêm bản ghi trên database đang kết nối. [Postman Collection](reports/QTKD.postman_collection.json)
 

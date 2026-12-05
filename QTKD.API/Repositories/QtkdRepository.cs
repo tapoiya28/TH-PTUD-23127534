@@ -20,10 +20,13 @@ public sealed class QtkdRepository(QtkdDbContext db) : IQtkdRepository
         await db.SaveChangesAsync(ct);
     }
 
+    public Task<List<Contract>> GetContractsAsync(CancellationToken ct) =>
+        db.Contracts.AsNoTracking().Include(x => x.Customer).OrderBy(x => x.Id).ToListAsync(ct);
+
     public Task<Contract?> GetContractAsync(int id, bool tracked, CancellationToken ct)
     {
         var query = tracked ? db.Contracts.AsTracking() : db.Contracts.AsNoTracking();
-        return query.SingleOrDefaultAsync(x => x.Id == id, ct);
+        return query.Include(x => x.Customer).SingleOrDefaultAsync(x => x.Id == id, ct);
     }
 
     public async Task AddContractAsync(Contract contract, CancellationToken ct)

@@ -3,4 +3,5 @@
 .vs/
 .qtkd-local/
 .env
+/QTKD.API/appsettings.json
 *.user

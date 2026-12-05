@@ -35,8 +35,16 @@ namespace QTKD.API.Migrations
                         .HasMaxLength(40)
                         .HasColumnType("character varying(40)");
 
+                    b.Property<string>("Currency")
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
                     b.Property<int>("CustomerId")
                         .HasColumnType("integer");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
 
                     b.Property<DateOnly?>("EndDate")
                         .HasColumnType("date");
@@ -51,6 +59,14 @@ namespace QTKD.API.Migrations
 
                     b.Property<DateTimeOffset?>("SubmittedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Title")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<decimal?>("TotalValue")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
 
                     b.Property<Guid>("Version")
                         .IsConcurrencyToken()
@@ -68,6 +84,8 @@ namespace QTKD.API.Migrations
                             t.HasCheckConstraint("CK_Contracts_DateRange", "\"StartDate\" IS NULL OR \"EndDate\" IS NULL OR \"StartDate\" <= \"EndDate\"");
 
                             t.HasCheckConstraint("CK_Contracts_Submission", "(\"Status\" = 'Draft' AND \"SubmittedAt\" IS NULL) OR\n(\"Status\" = 'PendingApproval' AND \"StartDate\" IS NOT NULL\n AND \"EndDate\" IS NOT NULL AND \"SubmittedAt\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_Contracts_ValueAndCurrency", "(\"TotalValue\" IS NULL AND \"Currency\" IS NULL) OR\n(\"TotalValue\" IS NOT NULL AND \"TotalValue\" >= 0\n AND \"Currency\" IS NOT NULL AND \"Currency\" ~ '^[A-Z]{3}$')");
                         });
 
                     b.HasData(
@@ -76,8 +94,10 @@ namespace QTKD.API.Migrations
                             Id = -1,
                             ContractNo = "HD-2026-018",
                             CustomerId = -1,
+                            Description = "Hợp đồng mẫu phục vụ kịch bản lập nháp và gửi trình duyệt.",
                             StartDate = new DateOnly(2026, 12, 1),
                             Status = "Draft",
+                            Title = "Hợp đồng dịch vụ Minh Phát",
                             Version = new Guid("8a7bc3c5-8138-46ae-be84-180d5f9f1674")
                         });
                 });
@@ -90,15 +110,31 @@ namespace QTKD.API.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Address")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<string>("Phone")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(24)
                         .HasColumnType("character varying(24)");
+
+                    b.Property<string>("TaxCode")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
 
                     b.HasKey("Id");
 
@@ -108,12 +144,16 @@ namespace QTKD.API.Migrations
                         new
                         {
                             Id = -1,
+                            Address = "TP. Hồ Chí Minh",
+                            Email = "kinhdoanh@minhphat.example",
                             Name = "Công ty Minh Phát",
                             Status = "Active"
                         },
                         new
                         {
                             Id = -2,
+                            Address = "Hà Nội",
+                            Email = "lienhe@anbinh.example",
                             Name = "Công ty An Bình",
                             Status = "Active"
                         });
@@ -125,6 +165,18 @@ namespace QTKD.API.Migrations
                         .HasColumnType("integer");
 
                     b.Property<string>("ServiceCode")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("ServiceName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Unit")
                         .HasMaxLength(40)
                         .HasColumnType("character varying(40)");
 
@@ -144,12 +196,18 @@ namespace QTKD.API.Migrations
                         {
                             PriceListId = -1,
                             ServiceCode = "DV-001",
+                            Description = "Vận chuyển hàng trong phạm vi nội thành.",
+                            ServiceName = "Vận chuyển nội thành",
+                            Unit = "chuyến",
                             UnitPrice = 1500000m
                         },
                         new
                         {
                             PriceListId = -1,
                             ServiceCode = "DV-002",
+                            Description = "Lưu kho hàng hóa theo tháng.",
+                            ServiceName = "Lưu kho",
+                            Unit = "tháng",
                             UnitPrice = 2500000m
                         });
                 });
@@ -162,7 +220,18 @@ namespace QTKD.API.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Currency")
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
                     b.Property<DateOnly>("EffectiveDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("ExpirationDate")
                         .HasColumnType("date");
 
                     b.Property<string>("Name")
@@ -172,24 +241,34 @@ namespace QTKD.API.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("PriceLists");
+                    b.ToTable("PriceLists", t =>
+                        {
+                            t.HasCheckConstraint("CK_PriceLists_Currency", "\"Currency\" IS NULL OR \"Currency\" ~ '^[A-Z]{3}$'");
+
+                            t.HasCheckConstraint("CK_PriceLists_DateRange", "\"ExpirationDate\" IS NULL OR \"ExpirationDate\" >= \"EffectiveDate\"");
+                        });
 
                     b.HasData(
                         new
                         {
                             Id = -1,
+                            Currency = "VND",
+                            Description = "Bảng giá mẫu cho dịch vụ vận chuyển và lưu kho.",
                             EffectiveDate = new DateOnly(2026, 1, 1),
+                            ExpirationDate = new DateOnly(2026, 12, 31),
                             Name = "Bảng giá dịch vụ 2026"
                         });
                 });
 
             modelBuilder.Entity("QTKD.API.Entities.Contract", b =>
                 {
-                    b.HasOne("QTKD.API.Entities.Customer", null)
+                    b.HasOne("QTKD.API.Entities.Customer", "Customer")
                         .WithMany()
                         .HasForeignKey("CustomerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Customer");
                 });
 
             modelBuilder.Entity("QTKD.API.Entities.PriceItem", b =>
