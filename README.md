@@ -1,6 +1,6 @@
 # TH-PTUD-23127534
 
-## QTKD tuần 05
+## QTKD tuần 05–07
 
 ASP.NET Core Web API (.NET 10, C#, EF Core, Npgsql) lưu dữ liệu khách hàng, hợp đồng và bảng giá trên PostgreSQL. Kịch bản thực hành theo dõi hợp đồng `HD-2026-018` của Công ty Minh Phát từ nháp đến chờ duyệt.
 
@@ -23,11 +23,7 @@ dotnet ef database update --project QTKD.API --no-build
 dotnet run --project QTKD.API --no-build
 ```
 
-Migration tạo bốn bảng cùng dữ liệu mẫu. Trong một terminal khác, dùng `psql` đối chiếu khóa và dữ liệu. PostgreSQL sẽ hỏi mật khẩu nếu cấu hình máy chủ yêu cầu.
-
-```powershell
-psql -h localhost -p 5432 -U qtkd -d qtkd_week05 -v ON_ERROR_STOP=1 -f reports/verify.sql
-```
+Migration tạo bốn bảng cùng dữ liệu mẫu. Câu SQL kiểm tra trạng thái hợp đồng có trong [kịch bản demo](docs/tuan-07-thiet-ke-api.md).
 
 ### Thử API
 
@@ -64,14 +60,23 @@ Khi tạo hợp đồng, có thể gửi thêm bốn trường chi tiết. Để
 
 Các trường chi tiết có thể bỏ trống. Khi ghi giá trị hợp đồng, gửi cả `totalValue` và `currency`.
 
-Có thể import bộ Postman và dùng **Run collection** để chạy cả API đọc lẫn luồng tạo khách hàng, lập hợp đồng, bổ sung ngày và gửi duyệt. Collection tạo thêm bản ghi trên database đang kết nối. [Postman Collection](reports/QTKD.postman_collection.json)
+## Kiểm thử tuần 07
 
-### Báo cáo
+Sau khi clone, cấu hình PostgreSQL, cập nhật migration và chạy API theo các bước trên. Dùng một cửa sổ PowerShell khác để chạy test. Chạy unit test riêng nếu chưa có PostgreSQL kiểm thử.
 
-1. [Kiến trúc và trách nhiệm từng tầng](reports/01-kien-truc.md)
-2. [Mô hình PostgreSQL, ràng buộc và migration](reports/02-co-so-du-lieu.md)
-3. [API và kịch bản trình bày Minh Phát](reports/03-api-va-demo.md)
-4. [Kết quả kiểm chứng và tái lập](reports/04-kiem-chung.md)
-5. [Giải thích từng file, lớp và phương thức](reports/05-giai-thich-ma-nguon.md)
-6. [API tuần 06](reports/06-tuan-06-api.md)
-7. [Đối chiếu US03, CTR-01 đến CTR-03 và kịch bản demo](reports/07-tuan-06-us03.md)
+```powershell
+dotnet test QTKD.slnx --filter "Category=Unit"
+```
+
+Để chạy cả hai nhóm, đặt `QTKD_TEST_POSTGRES` thành chuỗi kết nối tới máy chủ PostgreSQL kiểm thử, với tài khoản có quyền `CREATEDB` và database quản trị như `postgres`. Fixture tạo một database ngẫu nhiên có tiền tố `qtkd_test_`, áp dụng migration, khởi tạo API trong tiến trình test và xóa database đó sau khi chạy.
+
+```powershell
+$env:QTKD_TEST_POSTGRES = 'Host=localhost;Port=5432;Database=postgres;Username=qtkd_test;Password=<mat-khau-test>'
+$testResults = Join-Path $PWD 'TestResults'
+dotnet test QTKD.slnx --logger "trx;LogFileName=week07.trx" --results-directory $testResults
+```
+
+Chỉ chạy integration test bằng bộ lọc `--filter "Category=Integration"`. Các ca integration cần biến `QTKD_TEST_POSTGRES` và không lấy cấu hình từ database ứng dụng.
+
+- [Thiết kế kiểm thử, danh sách API và demo](docs/tuan-07-thiet-ke-api.md)
+- [Bảng TC01–TC08 và minh chứng](docs/tuan-07-kiem-thu.md)
