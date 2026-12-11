@@ -6,3 +6,4 @@
 /QTKD.API/appsettings.json
 *.user
 /reports/
+TestResults/

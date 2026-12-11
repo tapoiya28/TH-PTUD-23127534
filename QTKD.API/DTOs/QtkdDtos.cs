@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 using QTKD.API.Entities;
 
 namespace QTKD.API.DTOs;
@@ -9,13 +10,16 @@ public sealed record CreateCustomerDto([Required, MaxLength(200)] string Name,
 public sealed record CustomerDto(int Id, string Name, CustomerStatus Status,
     string? TaxCode, string? Email, string? Phone, string? Address);
 
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record CreateContractDto(
     [Required, MaxLength(40)] string ContractNo, int CustomerId, DateOnly? StartDate, DateOnly? EndDate,
     [MaxLength(200)] string? Title = null, [MaxLength(2000)] string? Description = null,
     decimal? TotalValue = null, string? Currency = null);
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record UpdateContractDetailsDto(
     [MaxLength(200)] string? Title, [MaxLength(2000)] string? Description,
     decimal? TotalValue, string? Currency);
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record UpdateContractDatesDto(DateOnly? StartDate, DateOnly? EndDate);
 public sealed record ContractDto(int Id, string ContractNo, int CustomerId, DateOnly? StartDate,
     DateOnly? EndDate, ContractStatus Status, DateTimeOffset? SubmittedAt,

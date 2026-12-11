@@ -78,7 +78,7 @@ public sealed class QtkdService(IQtkdRepository repository) : IQtkdService
     {
         var contract = await FindContractAsync(id, tracked: true, ct);
         if (contract.Status != ContractStatus.Draft)
-            throw new BusinessException(409, "Only draft or Revision Requested contracts can be submitted.");
+            throw new BusinessException(409, "Only draft contracts can be submitted.");
         if (contract.StartDate is null || contract.EndDate is null)
             throw new BusinessException(400, "StartDate and EndDate are required before submission.");
 
